@@ -22,22 +22,38 @@ def format_uzs(value: float | Decimal) -> str:
     return f"{float(value):,.0f}".replace(",", " ") + " so'm"
 
 
-async def _send_telegram(message: str) -> None:
+async def send_telegram_message(message: str) -> dict:
+    """Telegram'ga xabar yuboradi va natijani qaytaradi (diagnostika uchun)."""
     if not settings.telegram_bot_token or not settings.telegram_chat_id:
-        return
+        return {"sent": False, "error": "TELEGRAM_BOT_TOKEN yoki TELEGRAM_CHAT_ID sozlanmagan"}
     url = f"https://api.telegram.org/bot{settings.telegram_bot_token}/sendMessage"
     try:
         async with httpx.AsyncClient(timeout=6.0) as client:
-            await client.post(
+            response = await client.post(
                 url,
                 json={
                     "chat_id": settings.telegram_chat_id,
-                    "text": message,
+                    "text": message[:4000],
                     "disable_web_page_preview": True,
                 },
             )
     except Exception as exc:  # xato bo'lsa logga yoziladi, asosiy jarayon to'xtamaydi
         logger.warning("Telegram xabar yuborilmadi: {exc}", exc=exc)
+        return {"sent": False, "error": str(exc)}
+
+    if response.is_error:
+        detail = response.text[:300]
+        logger.warning(
+            "Telegram xabar yuborilmadi: HTTP {status} — {detail}",
+            status=response.status_code,
+            detail=detail,
+        )
+        return {"sent": False, "error": f"HTTP {response.status_code}: {detail}"}
+    return {"sent": True, "error": None}
+
+
+async def _send_telegram(message: str) -> None:
+    await send_telegram_message(message)
 
 
 async def _create_alert(

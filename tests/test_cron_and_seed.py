@@ -1,6 +1,12 @@
 from __future__ import annotations
 
 
+async def test_telegram_test_endpoint_secret_protection(client):
+    missing = await client.post("/api/v1/cron/telegram-test")
+    assert missing.status_code == 401
+    assert missing.json()["error"]["code"] == "INVALID_CRON_SECRET"
+
+
 async def test_cron_endpoint_secret_protection(client):
     missing = await client.post("/api/v1/cron/refresh-all")
     assert missing.status_code == 401

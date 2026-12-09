@@ -50,7 +50,7 @@ price-tracker/
 ├── ml/anomaly_detector.py           # Z-score & IQR (stdlib only)
 ├── ml/notebooks/price_analysis.ipynb
 ├── database/schema.sql + er_diagram.md
-├── tests/                           # 11 ta pytest-asyncio testi
+├── tests/                           # 12 ta pytest-asyncio testi
 ├── docs/spec.md + plan.md
 ├── api/index.py                     # Vercel serverless entrypoint (FastAPI)
 ├── requirements.txt                 # Vercel runtime bog'liqliklari
@@ -126,6 +126,7 @@ ruff check .
 | `DELETE` | `/products/{id}` | O'chirish |
 | `POST` | `/products/seed` | 60–90 kunlik demo dataset |
 | `POST` | `/cron/refresh-all` | Cron (X-Cron-Secret talab qilinadi) |
+| `POST` | `/cron/telegram-test` | Telegram env diagnostikasi (X-Cron-Secret) |
 | `GET` | `/alerts` | `?unread_only=true` |
 | `PATCH` | `/alerts/{id}/read` | O'qilgan |
 | `PATCH` | `/alerts/read-all` | Barchasi o'qilgan |
@@ -215,7 +216,7 @@ cp -r dist /storage/emulated/0/Agent/UI_UX_09_12_2026/price-tracker/frontend/
 Backend Python'da C-extension'lar Termux prefix'ida bo'lishi shart (`pip install -r backend/requirements.txt`),
 venv storage'da ishlamaydi (`lib64` symlink taqiqlangan).
 
-## Testlar (11 ta)
+## Testlar (12 ta)
 
 | Test | Tekshiruv |
 | :--- | :--- |
@@ -227,7 +228,7 @@ venv storage'da ishlamaydi (`lib64` symlink taqiqlangan).
 | `test_fake_discount_presale_spike` | pre-sale spike → `FAKE_DISCOUNT` |
 | `test_ml_anomaly_detection` | Z-score/IQR anomaliya |
 | `test_ml_anomaly_detection_and_alert_generation` | narx tushishi + target alert |
-| `test_cron_endpoint_secret_protection` + `test_seed_dataset_statuses` | cron secret, seed verdictlar |
+| `test_cron_endpoint_secret_protection` + `test_telegram_test_endpoint_secret_protection` + `test_seed_dataset_statuses` | cron/telegram secret, seed verdictlar |
 
 ## Cheklovlar
 

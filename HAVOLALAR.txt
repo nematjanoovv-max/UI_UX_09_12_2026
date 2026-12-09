@@ -1,0 +1,32 @@
+PRICE TRACKER — TAYYOR HAVOLALAR
+Yangilangan: 2026-12-09
+
+SAYT (production):
+https://price-tracker-psi-one.vercel.app
+
+API HUJJATI (Swagger):
+https://price-tracker-psi-one.vercel.app/docs
+
+API HEALTH:
+https://price-tracker-psi-one.vercel.app/api/v1/health
+
+GITHUB REPO:
+https://github.com/nematjanoovv-max/UI_UX_09_12_2026
+
+GITHUB ACTIONS (cron):
+https://github.com/nematjanoovv-max/UI_UX_09_12_2026/actions/workflows/cron-scrape.yml
+
+VERCEL DASHBOARD:
+https://vercel.com/barkamol2/price-tracker
+
+NEON (baza) DASHBOARD:
+https://vercel.com/d/dashboard/integrations/neon/icfg_DRzgf3A6m6LOB6Ju8l4kaE5x/resources/store_cn2Uu2yBHX7DGY73
+
+TELEGRAM BOT:
+https://t.me/Priceee_Trackerr_bot
+
+IZOH:
+- Standart Vercel aliaslari (price-tracker-barkamol2.vercel.app va h.k.)
+  SSO himoyasida — ko'rish uchun yuqoridagi psi-one havolasidan foydalaning.
+- Baza: Neon Postgres (Vercel orqali ulangan), ma'lumotlar deploylar orasida saqlanadi.
+- Cron: har kuni GitHub Actions orqali ishlaydi; qo'lda ham ishga tushirish mumkin.

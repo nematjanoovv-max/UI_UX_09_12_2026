@@ -14,9 +14,18 @@ from app.core.database import get_db
 from app.core.security import require_cron_secret
 from app.models.product import Product
 from app.schemas.product import CronRefreshResult
+from app.services.alert_service import send_telegram_message
 from app.services.tracker import refresh_product
 
 router = APIRouter(prefix="/cron", tags=["cron"])
+
+
+@router.post("/telegram-test", dependencies=[Depends(require_cron_secret)])
+async def telegram_test() -> dict:
+    result = await send_telegram_message(
+        "Price Tracker: Telegram test xabari — alert tizimi tayyor."
+    )
+    return {"ok": result["sent"], **result}
 
 
 @router.post(

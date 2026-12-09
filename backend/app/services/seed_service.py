@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -118,13 +119,29 @@ async def seed_demo_dataset(db: AsyncSession) -> dict:
     }
 
 
+SEED_ADVISORY_LOCK_KEY = 5_263_956
+
+
 async def seed_if_empty() -> bool:
-    """Baza bo'sh bo'lsa demo datasetni yuklaydi (startup/demo rejim uchun)."""
-    from app.core.database import SessionLocal
+    """Baza bo'sh bo'lsa demo datasetni yuklaydi (startup/demo rejim uchun).
+
+    Serverless muhitda bir nechta instance bir vaqtda ishga tushishi mumkin —
+    Postgres advisory lock va IntegrityError ushlash orqali dublikat seed'ning
+    oldini olamiz.
+    """
+    from app.core.database import SessionLocal, engine
 
     async with SessionLocal() as db:
-        count = await db.scalar(select(func.count()).select_from(Product))
-        if count:
+        try:
+            if engine.dialect.name == "postgresql":
+                await db.execute(text(f"SELECT pg_advisory_xact_lock({SEED_ADVISORY_LOCK_KEY})"))
+            count = await db.scalar(select(func.count()).select_from(Product))
+            if count:
+                await db.rollback()
+                return False
+            await seed_demo_dataset(db)
+            return True
+        except IntegrityError:
+            await db.rollback()
+            logger.info("Seed: boshqa instance avval yukladi — o'tkazib yuborildi.")
             return False
-        await seed_demo_dataset(db)
-        return True
