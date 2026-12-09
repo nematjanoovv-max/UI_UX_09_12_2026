@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -116,3 +116,15 @@ async def seed_demo_dataset(db: AsyncSession) -> dict:
         "skipped_products": skipped_products,
         "created_history_points": created_points,
     }
+
+
+async def seed_if_empty() -> bool:
+    """Baza bo'sh bo'lsa demo datasetni yuklaydi (startup/demo rejim uchun)."""
+    from app.core.database import SessionLocal
+
+    async with SessionLocal() as db:
+        count = await db.scalar(select(func.count()).select_from(Product))
+        if count:
+            return False
+        await seed_demo_dataset(db)
+        return True

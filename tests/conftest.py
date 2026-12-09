@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite://")
 os.environ.setdefault("CRON_SECRET", "test-secret")
 os.environ.setdefault("ENVIRONMENT", "test")
+os.environ.setdefault("SEED_DEMO_DATA", "false")
 
 import pytest
 from httpx import ASGITransport, AsyncClient

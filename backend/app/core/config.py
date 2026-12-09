@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     telegram_chat_id: str | None = None
 
     seed_csv_path: str = "../data/processed/seed_prices.csv"
+    seed_demo_data: bool = False
 
     @field_validator("allowed_domains", "cors_origins", mode="before")
     @classmethod

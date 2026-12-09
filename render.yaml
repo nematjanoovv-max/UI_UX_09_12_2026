@@ -1,18 +1,18 @@
 services:
   - type: web
-    name: price-tracker-api
-    runtime: python
+    name: price-tracker
+    runtime: docker
     plan: free
-    rootDir: backend
-    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
     healthCheckPath: /api/v1/health
     autoDeploy: true
     envVars:
-      - key: PYTHON_VERSION
-        value: 3.12.7
       - key: ENVIRONMENT
         value: production
+      - key: SEED_DEMO_DATA
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: ALLOWED_DOMAINS

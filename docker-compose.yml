@@ -1,37 +1,25 @@
 services:
-  api:
+  app:
     build:
-      context: ./backend
-    container_name: price-tracker-api
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: price-tracker
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=sqlite+aiosqlite:///./price_tracker.db
+      - DATABASE_URL=sqlite+aiosqlite:////app/db/price_tracker.db
+      - SEED_DEMO_DATA=true
       - ALLOWED_DOMAINS=uzum.uz,olx.uz,texnomart.uz,demo.pricetracker.uz
-      - CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
       - CRON_SECRET=local-dev-secret
       - FALLBACK_USD_UZS=12850
       - FALLBACK_EUR_UZS=13900
     volumes:
-      - ./data:/app/data
-      - api_data:/app/db_data
+      - app_db:/app/db
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
 
-  web:
-    image: node:20-alpine
-    container_name: price-tracker-web
-    working_dir: /app
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
-    ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_URL=http://127.0.0.1:8000
-    volumes:
-      - ./frontend:/app
-
 volumes:
-  api_data:
+  app_db:

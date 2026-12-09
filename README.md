@@ -24,6 +24,8 @@
 | **Bildirishnomalar** | In-app `alerts` + ixtiyoriy Telegram Bot; narx −10% yoki `target_price`ga yetganda |
 | **Avtonom yangilash** | GitHub Actions cron har 6 soatda `POST /api/v1/cron/refresh-all` (`X-Cron-Secret`) |
 | **UI/UX** | Dark/Light, Ctrl+K command palette, Alert Drawer, KPI, grid/table, Recharts grafik, skeleton/empty/error, cold-start banner, `tabular-nums` |
+| **Bitta servis** | Build qilingan SPA'ni FastAPI o'zi beradi (`backend/static` yoki `frontend/dist`) — CORS va ikki deploy muammosi yo'q |
+| **Auto-seed** | `SEED_DEMO_DATA=true` bo'lsa bo'sh baza startda 6 mahsulot × 407 o'lchov bilan to'ldiriladi |
 
 ## Papka tuzilmasi
 
@@ -43,45 +45,41 @@ price-tracker/
 ├── frontend/                # React 19 + TS 5 + Vite 6 + Tailwind v4 + shadcn uslubi
 │   ├── src/components/         # ui/, layout/, dashboard/, product/
 │   ├── src/pages/              # Dashboard, ProductDetail
-│   └── vercel.json
+│   └── vercel.json             # alohida frontend deploy uchun (ixtiyoriy)
 ├── data/processed/seed_prices.csv   # 6 mahsulot × 60–90 kun = 407 o'lchov
 ├── ml/anomaly_detector.py           # Z-score & IQR (stdlib only)
 ├── ml/notebooks/price_analysis.ipynb
 ├── database/schema.sql + er_diagram.md
-├── tests/                           # 9 ta pytest-asyncio testi
+├── tests/                           # 11 ta pytest-asyncio testi
 ├── docs/spec.md + plan.md
+├── vercel.json                      # Vite + FastAPI bitta loyihada (Services)
 ├── render.yaml, docker-compose.yml, .env.example
 └── README.md
 ```
 
 ## Tez boshlash
 
-### 1) Backend
+### 1) Bitta servis (tavsiya)
 
 ```bash
-cd backend
+cd frontend && npm install && npm run build   # SPA dist tayyorlaydi
+cd ../backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-cp ../.env.example ../.env          # ixtiyoriy: qiymatlarni o'zgartiring
-uvicorn app.main:app --reload --port 8000
+SEED_DEMO_DATA=true uvicorn app.main:app --reload --port 8000
 ```
 
+- UI + API: <http://127.0.0.1:8000> (SPA `/`, API `/api/v1/*`)
 - Swagger: <http://127.0.0.1:8000/docs>
 - Health: <http://127.0.0.1:8000/api/v1/health>
-- Birinchi ishga tushishda SQLite jadval va demo seed **avtomatik yaratilmaydi** —
-  demo ma'lumot uchun UI'dagi «Namuna» tugmasini yoki quyidagi buyruqni ishlating:
+- `frontend/dist` mavjud bo'lmasa `/` JSON ma'lumot qaytaradi; demo seed uchun
+  `SEED_DEMO_DATA=true` yoki `curl -X POST http://127.0.0.1:8000/api/v1/products/seed`.
+
+### 2) Alohida dev rejim (frontend hot-reload)
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/v1/products/seed
-```
-
-### 2) Frontend
-
-```bash
-cd frontend
-npm install
-VITE_API_URL=http://127.0.0.1:8000 npm run dev
+cd backend && uvicorn app.main:app --reload --port 8000
+cd frontend && npm install && VITE_API_URL=http://127.0.0.1:8000 npm run dev
 ```
 
 <http://127.0.0.1:5173> — dashboard. `VITE_API_URL` berilmasa, Vite proxy `/api` ni
@@ -109,8 +107,9 @@ ruff check .
 | `CRON_SECRET` | `change-me-in-production` | `X-Cron-Secret` sarlavhasi uchun |
 | `FALLBACK_USD_UZS` / `FALLBACK_EUR_UZS` | `12850` / `13900` | CBU API ishlamasa |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | bo'sh | Ixtiyoriy Telegram xabarnoma |
+| `SEED_DEMO_DATA` | `false` | `true` bo'lsa bo'sh baza demo dataset bilan avto-to'ldiriladi |
 | `REQUEST_TIMEOUT` | `12` | httpx timeout (s) |
-| `VITE_API_URL` | bo'sh | Frontend API bazaviy URL |
+| `VITE_API_URL` | bo'sh | Faqat alohida frontend deploy uchun API bazaviy URL |
 
 ## API shartnomasi (`/api/v1`)
 
@@ -154,35 +153,45 @@ Xatolar standart konvertda:
 
 ## Deployment
 
-### Render (backend)
+### Vercel — bitta loyihada UI + API (tavsiya)
 
-1. Neon yoki Supabase'da bepul PostgreSQL yarating, connection string oling.
-2. Render → **New Web Service** → repo, **Root Directory: `backend`**.
-3. Build: `pip install -r requirements.txt` · Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-4. Env: `DATABASE_URL` (postgres), `CRON_SECRET`, `CORS_ORIGINS`, `ALLOWED_DOMAINS`,
-   ixtiyoriy `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`.
-5. `render.yaml` orqali avtomatik ham sozlash mumkin.
+Repo ildizidagi `vercel.json` Vercel **Services** ishlatadi: `frontend/` Vite sifatida
+build bo'ladi, `backend/` FastAPI sifatida ishga tushadi, `/api/*` yo'llari backend'ga
+rewrite qilinadi (yo'l saqlanadi).
+
+1. Vercel → **Add New Project** → repo → **Root Directory: repo ildizi**.
+2. Env o'zgaruvchilari: `SEED_DEMO_DATA=true`, `CRON_SECRET=<random>`,
+   `DATABASE_URL=sqlite+aiosqlite:////tmp/price_tracker.db` (yoki Neon PostgreSQL).
+3. Deploy. UI: `https://<project>.vercel.app`, API: `.../api/v1/health`.
+4. CLI bilan: `vercel link && vercel --prod`.
+
+> Serverless `/tmp` SQLite har instansda alohida va deployda tozalanadi — doimiy
+> ma'lumot uchun `DATABASE_URL` ga Neon/Supabase PostgreSQL bering. Demo maqsadida
+> har cold start'da `SEED_DEMO_DATA` dataset qayta yuklanadi.
+
+### Render — Docker (muqobil, doimiy server)
+
+1. Neon yoki Supabase'da bepul PostgreSQL yarating (ixtiyoriy; SQLite ham ishlaydi).
+2. Render → **New** → **Blueprint** → repo — `render.yaml` konteynerni avtomatik sozlaydi
+   (`dockerfilePath: ./backend/Dockerfile`, `dockerContext: .`).
+3. Env: `DATABASE_URL` (postgres yoki bo'sh), `CRON_SECRET`, `CORS_ORIGINS`,
+   `SEED_DEMO_DATA=true`.
+4. UI va API bitta domenda: `https://<service>.onrender.com`.
 
 > Demo store (`demo.pricetracker.uz`) tarmoqqa chiqmaydi; qolgan domenlar uchun
 > `robots.txt` va allowlist talablari amal qiladi.
-
-### Vercel (frontend)
-
-- Root Directory: `frontend`
-- Env: `VITE_API_URL=https://<render-app>.onrender.com`
-- Render `CORS_ORIGINS` ga Vercel domenini qo'shishni unutmang.
 
 ### GitHub Actions
 
 - `.github/workflows/ci.yml` — Ruff + Pytest + `npm run build`.
 - `.github/workflows/cron-scrape.yml` — har 6 soatda yangilash. Repo secrets:
-  `API_BASE_URL` (masalan `https://price-tracker-api.onrender.com`) va `CRON_SECRET`.
+  `API_BASE_URL` (deploy qilingan URL) va `CRON_SECRET`.
 
 ### Docker (lokal)
 
 ```bash
 docker compose up --build
-# API: http://127.0.0.1:8000  ·  Web: http://127.0.0.1:5173
+# UI + API: http://127.0.0.1:8000
 ```
 
 ### Termux / Android eslatmasi
@@ -219,6 +228,8 @@ venv storage'da ishlamaydi (`lib64` symlink taqiqlangan).
 - Scraping faqat allowlistdagi ochiq sahifalar uchun; yopiq API'lar va login talab qiladigan
   sahifalar qo'llab-quvvatlanmaydi.
 - Render Free 15 daqiqada uxlaydi — shuning uchun GitHub Actions cron asosiy scheduler.
+- Vercel serverless'da `/tmp` SQLite instansga bog'liq va deployda tozalanadi — demo
+  uchun yetarli, doimiy ma'lumot uchun PostgreSQL (`DATABASE_URL`) bering.
 - Demo va testlar mock narxlardan foydalanadi (deterministik, tarmoqsiz).
 - Anomaliya detektori statistik (Z-score/IQR); murakkab ML modeli emas — bu ataylab
   yengil va izohlanadigan tanlov.
