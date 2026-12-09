@@ -37,3 +37,5 @@ data/raw/*
 
 # Playwright artifact guard (project must never install it)
 playwright-report/
+.vercel
+.env*
