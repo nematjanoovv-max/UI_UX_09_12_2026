@@ -52,7 +52,9 @@ price-tracker/
 ├── database/schema.sql + er_diagram.md
 ├── tests/                           # 11 ta pytest-asyncio testi
 ├── docs/spec.md + plan.md
-├── vercel.json                      # Vite + FastAPI bitta loyihada (Services)
+├── api/index.py                     # Vercel serverless entrypoint (FastAPI)
+├── requirements.txt                 # Vercel runtime bog'liqliklari
+├── vercel.json                      # Vite static + /api → api/index.py
 ├── render.yaml, docker-compose.yml, .env.example
 └── README.md
 ```
@@ -155,9 +157,10 @@ Xatolar standart konvertda:
 
 ### Vercel — bitta loyihada UI + API (tavsiya)
 
-Repo ildizidagi `vercel.json` Vercel **Services** ishlatadi: `frontend/` Vite sifatida
-build bo'ladi, `backend/` FastAPI sifatida ishga tushadi, `/api/*` yo'llari backend'ga
-rewrite qilinadi (yo'l saqlanadi).
+Repo ildizidagi `vercel.json`: `frontend/` Vite sifatida build bo'lib CDN'dan beriladi,
+`/api/*` so'rovlari esa `api/index.py` (FastAPI) serverless funksiyasiga rewrite
+qilinadi. Funksiya bundle'iga `backend/`, `data/`, `ml/` avtomatik kiradi;
+`excludeFiles` frontend va dev papkalarni chiqarib tashlaydi (225 MB limit).
 
 1. Vercel → **Add New Project** → repo → **Root Directory: repo ildizi**.
 2. Env o'zgaruvchilari: `SEED_DEMO_DATA=true`, `CRON_SECRET=<random>`,
@@ -168,6 +171,9 @@ rewrite qilinadi (yo'l saqlanadi).
 > Serverless `/tmp` SQLite har instansda alohida va deployda tozalanadi — doimiy
 > ma'lumot uchun `DATABASE_URL` ga Neon/Supabase PostgreSQL bering. Demo maqsadida
 > har cold start'da `SEED_DEMO_DATA` dataset qayta yuklanadi.
+> Production URL — loyiha yaratilganda berilgan generatsiya qilingan domen; uni
+> Vercel → Settings → Domains orqali o'zgartirish mumkin (preview alias domenlari
+> Deployment Protection bilan yopilgan bo'lishi mumkin).
 
 ### Render — Docker (muqobil, doimiy server)
 
