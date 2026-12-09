@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: price-tracker-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_DOMAINS
+        value: uzum.uz,olx.uz,texnomart.uz,demo.pricetracker.uz
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: FALLBACK_USD_UZS
+        value: "12850"
+      - key: FALLBACK_EUR_UZS
+        value: "13900"
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false

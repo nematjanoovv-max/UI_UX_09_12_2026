@@ -1,0 +1,24 @@
+[project]
+name = "price-tracker-backend"
+version = "1.0.0"
+description = "Mahsulot narxi tarixini va chegirma haqiqiyligini tahlil qiluvchi API"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".venv", "alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+ignore = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["../tests"]
+
+[tool.coverage.run]
+source = ["app"]

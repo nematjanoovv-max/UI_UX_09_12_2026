@@ -1,0 +1,27 @@
+name: Price Refresh Cron
+
+on:
+  schedule:
+    # Every 6 hours — keeps Render Free awake and refreshes all product prices.
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    name: POST /api/v1/cron/refresh-all
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger refresh
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$API_BASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::API_BASE_URL yoki CRON_SECRET repo secrets ichida berilmagan."
+            exit 1
+          fi
+          curl --fail --silent --show-error \
+            --retry 3 --retry-delay 15 --max-time 120 \
+            -X POST "$API_BASE_URL/api/v1/cron/refresh-all" \
+            -H "X-Cron-Secret: $CRON_SECRET" \
+            -H "Content-Type: application/json"

@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --background: #f7f9fc;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+  --muted: #eef2f7;
+  --muted-foreground: #5b6b84;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --primary: #059669;
+  --primary-foreground: #ffffff;
+  --secondary: #ecfdf5;
+  --secondary-foreground: #065f46;
+  --accent: #0d9488;
+  --accent-foreground: #ffffff;
+  --destructive: #e11d48;
+  --ring: #10b981;
+}
+
+.dark {
+  --background: #070b14;
+  --foreground: #e8eef9;
+  --card: #0c1322;
+  --card-foreground: #e8eef9;
+  --popover: #0c1322;
+  --popover-foreground: #e8eef9;
+  --muted: #131c2e;
+  --muted-foreground: #93a3bb;
+  --border: #1d2942;
+  --input: #22304d;
+  --primary: #10b981;
+  --primary-foreground: #04140d;
+  --secondary: #0f2f26;
+  --secondary-foreground: #6ee7b7;
+  --accent: #2dd4bf;
+  --accent-foreground: #04211c;
+  --destructive: #fb7185;
+  --ring: #34d399;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    min-height: 100dvh;
+    background-image:
+      radial-gradient(1000px 520px at 15% -10%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 65%),
+      radial-gradient(900px 480px at 90% 0%, color-mix(in oklab, var(--accent) 9%, transparent), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 35%, transparent) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted-foreground) 30%, transparent);
+    border-radius: 999px;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.cmdbk [cmdk-group-heading] {
+  @apply px-2 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+}
+
+.cmdbk [cmdk-item] {
+  @apply flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-foreground;
+}
+
+.cmdbk [cmdk-item][data-selected="true"] {
+  @apply bg-muted;
+}
+
+.cmdbk [cmdk-item][data-disabled="true"] {
+  @apply pointer-events-none opacity-50;
+}
