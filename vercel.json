@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
-      "includeFiles": "**",
+      "excludeFiles": "{frontend/**,tests/**,docs/**,database/**,.github/**,ml/notebooks/**,**/__pycache__/**,**/.pytest_cache/**,**/.ruff_cache/**,**/*.db,**/*.sqlite}",
       "maxDuration": 60,
       "memory": 1024
     }
