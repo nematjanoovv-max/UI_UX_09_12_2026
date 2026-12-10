@@ -70,15 +70,28 @@ export function TargetPriceCard({ product }: { product: ProductDetail }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex gap-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            saveTarget();
+          }}
+        >
           <Input
             value={value}
             onChange={(event) => setValue(event.target.value)}
             inputMode="numeric"
             placeholder="Masalan: 2500000"
             aria-label="Target narx"
+            className="min-w-0"
           />
-          <Button onClick={saveTarget} disabled={targetMutation.isPending} size="icon">
+          <Button
+            type="submit"
+            disabled={targetMutation.isPending}
+            size="icon"
+            aria-label="Target narxni saqlash"
+            title="Saqlash"
+          >
             {targetMutation.isPending ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
@@ -87,16 +100,18 @@ export function TargetPriceCard({ product }: { product: ProductDetail }) {
           </Button>
           {target != null && (
             <Button
+              type="button"
               variant="ghost"
               size="icon"
               title="Targetni tozalash"
+              aria-label="Target narxni tozalash"
               onClick={() => targetMutation.mutate(null)}
               disabled={targetMutation.isPending}
             >
               <X className="size-4" />
             </Button>
           )}
-        </div>
+        </form>
 
         {target != null ? (
           <div className="rounded-xl border border-violet-500/20 bg-violet-500/[0.06] p-3 text-xs">

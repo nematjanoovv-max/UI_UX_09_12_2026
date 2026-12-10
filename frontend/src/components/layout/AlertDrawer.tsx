@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   Target,
   TrendingDown,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ALERTS_QUERY_KEY } from "@/lib/api";
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -43,7 +45,15 @@ const ALERT_META = {
   },
 };
 
-function AlertRow({ alert, onRead }: { alert: AlertItem; onRead: (id: number) => void }) {
+function AlertRow({
+  alert,
+  onRead,
+  marking = false,
+}: {
+  alert: AlertItem;
+  onRead: (id: number) => void;
+  marking?: boolean;
+}) {
   const meta = ALERT_META[alert.alert_type] ?? ALERT_META.PRICE_DROP;
   const Icon = meta.icon;
 
@@ -86,9 +96,15 @@ function AlertRow({ alert, onRead }: { alert: AlertItem; onRead: (id: number) =>
           variant="ghost"
           size="icon-sm"
           title="O'qilgan deb belgilash"
+          aria-label="O'qilgan deb belgilash"
+          disabled={marking}
           onClick={() => onRead(alert.id)}
         >
-          <CheckCheck className="size-4" />
+          {marking ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <CheckCheck className="size-4" />
+          )}
         </Button>
       )}
     </div>
@@ -115,6 +131,7 @@ export function AlertDrawer({
   const markOne = useMutation({
     mutationFn: (id: number) => api.markAlertRead(id),
     onSuccess: invalidate,
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const markAll = useMutation({
@@ -133,21 +150,22 @@ export function AlertDrawer({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideClose
-        className="left-auto right-0 top-0 h-dvh w-full max-w-md translate-x-0 translate-y-0 gap-0 rounded-none border-y-0 border-r-0 border-l data-[state=open]:animate-[slide-in-right_220ms_ease-out]"
+        className="left-auto right-0 top-0 flex h-dvh w-full max-w-md translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-y-0 border-r-0 border-l data-[state=open]:animate-[slide-in-right_220ms_ease-out]"
       >
-        <DialogHeader className="flex-row items-center gap-3 border-b border-border px-5 py-4">
-          <span className="grid size-9 place-items-center rounded-xl bg-primary/10 text-primary">
+        <DialogHeader className="flex-row items-center gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <span className="hidden size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary min-[400px]:grid">
             <Bell className="size-4" />
           </span>
-          <div className="flex-1">
-            <DialogTitle className="text-base">Bildirishnomalar</DialogTitle>
-            <p className="text-xs text-muted-foreground">
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="truncate text-base">Bildirishnomalar</DialogTitle>
+            <DialogDescription className="truncate text-xs">
               {unread > 0 ? `${unread} ta o'qilmagan xabar` : "Hammasi o'qilgan"}
-            </p>
+            </DialogDescription>
           </div>
           <Button
             variant="outline"
             size="sm"
+            className="shrink-0"
             disabled={unread === 0 || markAll.isPending}
             onClick={() => markAll.mutate()}
           >
@@ -156,14 +174,20 @@ export function AlertDrawer({
             ) : (
               <CheckCheck className="size-3.5" />
             )}
-            Barchasi
+            <span className="hidden min-[380px]:inline">Barchasi</span>
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => onOpenChange(false)}>
-            <BellOff className="size-4" />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-label="Yopish"
+            onClick={() => onOpenChange(false)}
+          >
+            <X className="size-4" />
           </Button>
         </DialogHeader>
 
-        <div className="flex-1 space-y-1 overflow-y-auto p-3">
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain p-3">
           {isLoading ? (
             <div className="space-y-3 p-2">
               {[0, 1, 2].map((index) => (
@@ -184,7 +208,12 @@ export function AlertDrawer({
             </div>
           ) : (
             alerts.map((alert) => (
-              <AlertRow key={alert.id} alert={alert} onRead={(id) => markOne.mutate(id)} />
+              <AlertRow
+                key={alert.id}
+                alert={alert}
+                marking={markOne.isPending && markOne.variables === alert.id}
+                onRead={(id) => markOne.mutate(id)}
+              />
             ))
           )}
         </div>

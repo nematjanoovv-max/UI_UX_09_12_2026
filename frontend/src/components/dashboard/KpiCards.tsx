@@ -66,7 +66,7 @@ export function KpiCards({ products }: { products: Product[] }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: index * 0.05 }}
         >
-          <Card className="relative overflow-hidden p-4 sm:p-5">
+          <Card className="relative h-full overflow-hidden p-3 min-[400px]:p-4 sm:p-5">
             <div
               className={`pointer-events-none absolute -right-8 -top-10 size-28 rounded-full bg-gradient-to-br ${kpi.glow} to-transparent blur-2xl`}
             />
@@ -78,9 +78,13 @@ export function KpiCards({ products }: { products: Product[] }) {
                 <p className="mt-1.5 font-mono text-2xl font-bold tabular-nums sm:text-[28px]">
                   {kpi.value}
                 </p>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{kpi.hint}</p>
+                <p className="mt-0.5 line-clamp-3 text-[11px] leading-snug text-muted-foreground">
+                  {kpi.hint}
+                </p>
               </div>
-              <span className={`grid size-9 shrink-0 place-items-center rounded-xl bg-muted ${kpi.iconClass}`}>
+              <span
+                className={`hidden size-9 shrink-0 place-items-center rounded-xl bg-muted min-[360px]:grid ${kpi.iconClass}`}
+              >
                 <kpi.icon className="size-[18px]" />
               </span>
             </div>

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { Sparkline } from "@/components/dashboard/Sparkline";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
@@ -21,9 +21,11 @@ import {
 import type { Product } from "@/types";
 
 export function ProductsTable({ products }: { products: Product[] }) {
+  const navigate = useNavigate();
+
   return (
     <div className="overflow-hidden rounded-2xl border border-border/80 bg-card/80 backdrop-blur-sm">
-      <Table>
+      <Table className="min-w-[620px]">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead className="pl-5">Mahsulot</TableHead>
@@ -40,9 +42,17 @@ export function ProductsTable({ products }: { products: Product[] }) {
             const color = product.is_all_time_low ? ALL_TIME_LOW_META.chart : meta.chart;
             const change = product.last_change_percent;
             return (
-              <TableRow key={product.id}>
+              <TableRow
+                key={product.id}
+                className="cursor-pointer"
+                onClick={() => navigate(`/products/${product.id}`)}
+              >
                 <TableCell className="max-w-[280px] pl-5">
-                  <Link to={`/products/${product.id}`} className="group block">
+                  <Link
+                    to={`/products/${product.id}`}
+                    className="group block"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <p className="truncate font-medium tracking-tight group-hover:text-primary">
                       {product.name}
                     </p>

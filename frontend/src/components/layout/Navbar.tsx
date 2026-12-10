@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Plus, Search, TrendingDown } from "lucide-react";
@@ -9,13 +8,16 @@ import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AlertDrawer } from "@/components/layout/AlertDrawer";
 
 export function Navbar({
+  alertsOpen,
+  onAlertsOpenChange,
   onOpenCommand,
   onAddProduct,
 }: {
+  alertsOpen: boolean;
+  onAlertsOpenChange: (open: boolean) => void;
   onOpenCommand: () => void;
   onAddProduct: () => void;
 }) {
-  const [alertsOpen, setAlertsOpen] = useState(false);
   const { data } = useQuery({
     queryKey: [ALERTS_QUERY_KEY, "unread-count"],
     queryFn: () => api.listAlerts(true, 1),
@@ -27,11 +29,11 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/75 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="group flex items-center gap-2.5">
+        <Link to="/" aria-label="PriceTracker bosh sahifa" className="group flex shrink-0 items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 shadow-lg shadow-emerald-500/25 transition-transform group-hover:scale-105">
             <TrendingDown className="size-5 text-emerald-950" strokeWidth={2.5} />
           </span>
-          <span className="leading-none">
+          <span className="hidden leading-none min-[400px]:block">
             <span className="block text-[15px] font-extrabold tracking-tight">PriceTracker</span>
             <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Narx razvedkasi
@@ -58,11 +60,12 @@ export function Navbar({
           <button
             type="button"
             onClick={onOpenCommand}
-            className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-card/60 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:flex"
+            aria-label="Qidirish va buyruqlar"
+            className="flex h-8 items-center gap-2 rounded-lg border border-border bg-card/60 px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:px-2.5"
           >
             <Search className="size-3.5" />
-            <span>Qidirish</span>
-            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">
+            <span className="hidden sm:inline">Qidirish</span>
+            <kbd className="hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] sm:inline">
               Ctrl K
             </kbd>
           </button>
@@ -70,9 +73,19 @@ export function Navbar({
           <Button
             variant="ghost"
             size="icon"
+            className="sm:hidden"
+            aria-label="Mahsulot qo'shish"
+            onClick={onAddProduct}
+          >
+            <Plus className="size-[18px]" />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
             className="relative"
             aria-label="Bildirishnomalar"
-            onClick={() => setAlertsOpen(true)}
+            onClick={() => onAlertsOpenChange(true)}
           >
             <Bell className="size-[18px]" />
             {unread > 0 && (
@@ -91,7 +104,7 @@ export function Navbar({
         </div>
       </div>
 
-      <AlertDrawer open={alertsOpen} onOpenChange={setAlertsOpen} />
+      <AlertDrawer open={alertsOpen} onOpenChange={onAlertsOpenChange} />
     </header>
   );
 }

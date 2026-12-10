@@ -5,6 +5,7 @@ import {
   Activity,
   ArrowLeft,
   CircleAlert,
+  Clock,
   ExternalLink,
   History,
   Loader2,
@@ -15,12 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ALERTS_QUERY_KEY, PRODUCT_QUERY_KEY } from "@/lib/api";
-import {
-  formatDateTime,
-  formatPercent,
-  formatPrice,
-  timeAgo,
-} from "@/lib/utils";
+import { formatDate, formatPercent, formatPrice, timeAgo } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,6 +68,7 @@ export default function ProductDetailPage() {
     queryKey: [PRODUCT_QUERY_KEY, "detail", productId, days],
     queryFn: () => api.getProduct(productId, days),
     enabled: Number.isFinite(productId),
+    placeholderData: (previous) => (previous?.id === productId ? previous : undefined),
   });
 
   const refresh = useMutation({
@@ -94,7 +91,10 @@ export default function ProductDetailPage() {
     mutationFn: () => api.deleteProduct(productId),
     onSuccess: () => {
       toast.success("Mahsulot o'chirildi");
-      queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
+      queryClient.removeQueries({ queryKey: [PRODUCT_QUERY_KEY, "detail"] });
+      queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY, "list"] });
+      queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY, "kpi"] });
+      queryClient.invalidateQueries({ queryKey: [ALERTS_QUERY_KEY] });
       navigate("/");
     },
     onError: (err: Error) => toast.error(err.message),
@@ -168,10 +168,12 @@ export default function ProductDetailPage() {
             {product.name}
           </h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Store className="size-3.5" />
-              {product.store_name}
-            </span>
+            {product.store_name !== hostOf(product.url) && (
+              <span className="inline-flex items-center gap-1">
+                <Store className="size-3.5" />
+                {product.store_name}
+              </span>
+            )}
             <a
               href={product.url}
               target="_blank"
@@ -181,14 +183,22 @@ export default function ProductDetailPage() {
               {hostOf(product.url)}
               <ExternalLink className="size-3" />
             </a>
-            <span>·</span>
-            <span>yangilangan: {timeAgo(product.updated_at)}</span>
+            <span className="inline-flex items-center gap-1">
+              <Clock className="size-3.5" />
+              yangilangan: {timeAgo(product.updated_at)}
+            </span>
             {!product.is_active && <Badge variant="slate">Faol emas</Badge>}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => refresh.mutate()} disabled={refresh.isPending}>
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex-1 sm:flex-none"
+            onClick={() => refresh.mutate()}
+            disabled={refresh.isPending}
+          >
             {refresh.isPending ? (
               <Loader2 className="size-4 animate-spin" />
             ) : (
@@ -219,16 +229,18 @@ export default function ProductDetailPage() {
               <metric.icon className="size-3.5" />
               <p className="text-[11px] font-semibold uppercase tracking-wider">{metric.label}</p>
             </div>
-            <p className="mt-1.5 font-mono text-lg font-bold tabular-nums">{metric.value}</p>
+            <p className="mt-1.5 font-mono text-base font-bold leading-tight tabular-nums sm:text-lg">
+              {metric.value}
+            </p>
           </Card>
         ))}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           <PriceChart product={product} days={days} onDaysChange={(value) => setDays(Number(value))} />
         </div>
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <TargetPriceCard product={product} />
           <Card>
             <CardHeader>
@@ -254,10 +266,15 @@ export default function ProductDetailPage() {
                   <TableBody>
                     {history.map((point) => (
                       <TableRow key={point.id}>
-                        <TableCell className="pl-0 text-xs text-muted-foreground">
-                          {formatDateTime(point.recorded_at)}
+                        <TableCell className="whitespace-nowrap pl-0 text-[11px] text-muted-foreground">
+                          {formatDate(point.recorded_at, {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
                         </TableCell>
-                        <TableCell className="text-right font-mono text-xs font-medium tabular-nums">
+                        <TableCell className="whitespace-nowrap text-right font-mono text-[11px] font-medium tabular-nums">
                           {formatPrice(point.price_uzs)}
                         </TableCell>
                         <TableCell className="pr-0 text-right">
@@ -265,9 +282,10 @@ export default function ProductDetailPage() {
                             <span
                               className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-500"
                               title={`Z-score: ${point.zscore ?? "—"}`}
+                              aria-label="Anomaliya"
                             >
-                              <CircleAlert className="size-3" />
-                              anomaliya
+                              <CircleAlert className="size-3.5 shrink-0" />
+                              <span className="hidden min-[380px]:inline">anomaliya</span>
                             </span>
                           ) : (
                             <span className="text-[11px] text-muted-foreground">—</span>

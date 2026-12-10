@@ -15,7 +15,12 @@ import { toast } from "sonner";
 import { api, PRODUCT_QUERY_KEY } from "@/lib/api";
 import { STATUS_META, formatPrice } from "@/lib/utils";
 import { useTheme } from "@/hooks/useTheme";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export function CommandPalette({
   open,
@@ -45,7 +50,11 @@ export function CommandPalette({
   const seed = useMutation({
     mutationFn: api.seedDemo,
     onSuccess: (result) => {
-      toast.success(`${result.created_products} ta demo mahsulot yuklandi`);
+      if (result.created_products === 0) {
+        toast.info("Demo dataset allaqachon yuklangan.");
+      } else {
+        toast.success(`${result.created_products} ta demo mahsulot yuklandi`);
+      }
       queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
       onOpenChange(false);
     },
@@ -54,12 +63,16 @@ export function CommandPalette({
 
   const run = (action: () => void) => {
     onOpenChange(false);
-    action();
+    window.setTimeout(action, 150);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent hideClose className="max-w-xl overflow-hidden p-0">
+        <DialogTitle className="sr-only">Buyruqlar paneli</DialogTitle>
+        <DialogDescription className="sr-only">
+          Mahsulot qidirish, sahifaga o'tish yoki amal bajarish uchun buyruqlar ro'yxati.
+        </DialogDescription>
         <Command shouldFilter className="cmdbk">
           <div className="flex items-center gap-2 border-b border-border px-3.5">
             <Search className="size-4 shrink-0 text-muted-foreground" />

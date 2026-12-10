@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Database,
   LayoutGrid,
@@ -8,6 +8,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, PRODUCT_QUERY_KEY } from "@/lib/api";
@@ -69,6 +70,7 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: [PRODUCT_QUERY_KEY, "list", { search, status, sort }],
     queryFn: () => api.listProducts({ search, status, sort, limit: 100 }),
+    placeholderData: keepPreviousData,
   });
 
   const { data: allProducts } = useQuery({
@@ -80,13 +82,22 @@ export default function Dashboard() {
   const seed = useMutation({
     mutationFn: api.seedDemo,
     onSuccess: (result) => {
-      toast.success(
-        `${result.created_products} ta mahsulot va ${result.created_history_points} ta o'lchov yuklandi`,
-      );
+      if (result.created_products === 0) {
+        toast.info("Demo dataset allaqachon yuklangan.");
+      } else {
+        toast.success(
+          `${result.created_products} ta mahsulot va ${result.created_history_points} ta o'lchov yuklandi`,
+        );
+      }
       queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
     },
     onError: (err: Error) => toast.error(err.message),
   });
+
+  const clearFilters = () => {
+    setSearchInput("");
+    setStatus("ALL");
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
@@ -103,10 +114,11 @@ export default function Dashboard() {
             chegirmaning sun'iy yoki haqiqiy ekanini aniqlaydi.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <Button
             variant="outline"
             size="sm"
+            className="flex-1 sm:flex-none"
             onClick={() => seed.mutate()}
             disabled={seed.isPending}
           >
@@ -117,7 +129,7 @@ export default function Dashboard() {
             )}
             Namuna
           </Button>
-          <Button size="sm" onClick={openAddProduct}>
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={openAddProduct}>
             <Plus className="size-4" />
             Mahsulot qo'shish
           </Button>
@@ -129,18 +141,29 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/70 p-3 backdrop-blur-sm md:flex-row md:items-center">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="Mahsulot yoki do'kon qidirish..."
-            className="pl-9"
+            className="pl-9 pr-9"
+            aria-label="Mahsulot qidirish"
           />
+          {searchInput && (
+            <button
+              type="button"
+              aria-label="Qidiruvni tozalash"
+              onClick={() => setSearchInput("")}
+              className="absolute right-2 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 items-center gap-2 md:flex md:flex-wrap">
           <Select value={status} onValueChange={(value) => setStatus(value as DiscountStatus | "ALL")}>
-            <SelectTrigger className="w-[190px]">
+            <SelectTrigger className="w-full md:w-[190px]" aria-label="Holat bo'yicha filtr">
               <SelectValue placeholder="Holat" />
             </SelectTrigger>
             <SelectContent>
@@ -153,7 +176,7 @@ export default function Dashboard() {
           </Select>
 
           <Select value={sort} onValueChange={(value) => setSort(value as NonNullable<ProductFilters["sort"]>)}>
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger className="w-full md:w-[200px]" aria-label="Saralash">
               <SelectValue placeholder="Saralash" />
             </SelectTrigger>
             <SelectContent>
@@ -165,27 +188,36 @@ export default function Dashboard() {
             </SelectContent>
           </Select>
 
-          <div className="flex items-center rounded-lg border border-border bg-background/60 p-0.5">
-            <button
-              type="button"
-              aria-label="Grid ko'rinish"
-              onClick={() => setView("grid")}
-              className={`grid size-8 place-items-center rounded-md transition-colors ${
-                view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <LayoutGrid className="size-4" />
-            </button>
-            <button
-              type="button"
-              aria-label="Jadval ko'rinish"
-              onClick={() => setView("table")}
-              className={`grid size-8 place-items-center rounded-md transition-colors ${
-                view === "table" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <List className="size-4" />
-            </button>
+          <div className="col-span-2 flex items-center justify-end gap-2 md:col-auto">
+            {hasFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                Tozalash
+              </Button>
+            )}
+            <div className="flex items-center rounded-lg border border-border bg-background/60 p-0.5">
+              <button
+                type="button"
+                aria-label="Grid ko'rinish"
+                aria-pressed={view === "grid"}
+                onClick={() => setView("grid")}
+                className={`grid size-8 place-items-center rounded-md transition-colors ${
+                  view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid className="size-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Jadval ko'rinish"
+                aria-pressed={view === "table"}
+                onClick={() => setView("table")}
+                className={`grid size-8 place-items-center rounded-md transition-colors ${
+                  view === "table" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="size-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -217,7 +249,7 @@ export default function Dashboard() {
         ) : isError && error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
         ) : !products || products.length === 0 ? (
-          <EmptyState filtered={hasFilters} />
+          <EmptyState filtered={hasFilters} onClearFilters={clearFilters} />
         ) : view === "grid" ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {products.map((product) => (

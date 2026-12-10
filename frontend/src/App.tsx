@@ -4,6 +4,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ThemeProvider, useTheme } from "@/hooks/useTheme";
 import { Layout } from "@/components/layout/Layout";
+import { ErrorBoundary } from "@/components/layout/ErrorBoundary";
+import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
@@ -57,13 +59,16 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <BrowserRouter>
-          <Routes>
-            <Route element={<Layout />}>
-              <Route index element={withFallback(<Dashboard />)} />
-              <Route path="/products/:id" element={withFallback(<ProductDetailPage />)} />
-              <Route path="*" element={withFallback(<Dashboard />)} />
-            </Route>
-          </Routes>
+          <ScrollToTop />
+          <ErrorBoundary>
+            <Routes>
+              <Route element={<Layout />}>
+                <Route index element={withFallback(<Dashboard />)} />
+                <Route path="/products/:id" element={withFallback(<ProductDetailPage />)} />
+                <Route path="*" element={withFallback(<Dashboard />)} />
+              </Route>
+            </Routes>
+          </ErrorBoundary>
         </BrowserRouter>
         <ThemedToaster />
       </ThemeProvider>

@@ -85,7 +85,7 @@ export function AddProductModal({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-0">
         <DialogHeader>
           <div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Tag className="size-5" />
@@ -96,7 +96,10 @@ export function AddProductModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="space-y-4 p-6 pt-2">
+        <form
+          onSubmit={handleSubmit((values) => mutation.mutate(values))}
+          className="space-y-4 px-6 pb-6 pt-1"
+        >
           <div className="space-y-1.5">
             <label htmlFor="product-name" className="text-sm font-medium">
               Mahsulot nomi

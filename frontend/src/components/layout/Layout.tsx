@@ -21,12 +21,33 @@ export function useLayoutActions(): LayoutActions {
 export function Layout() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const isColdStarting = useColdStart();
+
+  const openAddProduct = () => {
+    setCommandOpen(false);
+    setAlertsOpen(false);
+    setAddOpen(true);
+  };
+
+  const openCommand = () => {
+    setAddOpen(false);
+    setAlertsOpen(false);
+    setCommandOpen(true);
+  };
+
+  const openAlerts = () => {
+    setCommandOpen(false);
+    setAddOpen(false);
+    setAlertsOpen(true);
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setAddOpen(false);
+        setAlertsOpen(false);
         setCommandOpen((current) => !current);
       }
     };
@@ -35,9 +56,14 @@ export function Layout() {
   }, []);
 
   return (
-    <LayoutActionsContext.Provider value={{ openAddProduct: () => setAddOpen(true) }}>
+    <LayoutActionsContext.Provider value={{ openAddProduct }}>
       <div className="flex min-h-dvh flex-col">
-        <Navbar onOpenCommand={() => setCommandOpen(true)} onAddProduct={() => setAddOpen(true)} />
+        <Navbar
+          alertsOpen={alertsOpen}
+          onAlertsOpenChange={(open) => (open ? openAlerts() : setAlertsOpen(false))}
+          onOpenCommand={openCommand}
+          onAddProduct={openAddProduct}
+        />
         {isColdStarting && <ColdStartBanner />}
         <main className="flex-1">
           <Outlet />
@@ -52,7 +78,7 @@ export function Layout() {
         <CommandPalette
           open={commandOpen}
           onOpenChange={setCommandOpen}
-          onAddProduct={() => setAddOpen(true)}
+          onAddProduct={openAddProduct}
         />
         <AddProductModal open={addOpen} onOpenChange={setAddOpen} />
       </div>

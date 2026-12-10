@@ -8,6 +8,14 @@
       content="PriceTracker — mahsulot narxlari tarixi, chegirma haqiqiyligi va narx anomaliyalari monitori."
     />
     <meta name="theme-color" content="#070b14" />
+    <script>
+      try {
+        if (localStorage.getItem("pricetracker-theme") === "light") {
+          document.documentElement.classList.remove("dark");
+          document.querySelector('meta[name="theme-color"]').content = "#f7f9fc";
+        }
+      } catch (_) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

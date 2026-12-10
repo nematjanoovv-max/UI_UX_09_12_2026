@@ -12,13 +12,7 @@ import {
 import { ChartLine, CircleAlert } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  ALL_TIME_LOW_META,
-  STATUS_META,
-  formatCompact,
-  formatDateTime,
-  formatPrice,
-} from "@/lib/utils";
+import { ALL_TIME_LOW_META, STATUS_META, formatDateTime, formatPrice } from "@/lib/utils";
 import type { PricePoint, ProductDetail } from "@/types";
 
 const RANGES = [
@@ -27,6 +21,14 @@ const RANGES = [
   { value: "90", label: "90K" },
   { value: "365", label: "Barchasi" },
 ];
+
+function formatAxisPrice(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)} mlrd`;
+  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(2)} mln`;
+  if (abs >= 1_000) return `${Math.round(value / 1_000)} ming`;
+  return String(value);
+}
 
 interface ChartPoint extends PricePoint {
   label: string;
@@ -107,6 +109,14 @@ export function PriceChart({
 
   const gradientId = `price-fill-${product.id}`;
   const hasAnomalies = data.some((point) => point.is_anomaly);
+  const [yMin, yMax] = useMemo(() => {
+    if (data.length === 0) return [0, 1];
+    const prices = data.map((point) => point.price_uzs);
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    const pad = max === min ? Math.max(max * 0.02, 1) : (max - min) * 0.15;
+    return [min - pad, max + pad];
+  }, [data]);
 
   return (
     <Card>
@@ -155,12 +165,12 @@ export function PriceChart({
                   minTickGap={28}
                 />
                 <YAxis
-                  tickFormatter={(value: number) => formatCompact(value)}
+                  tickFormatter={formatAxisPrice}
                   tick={{ fontSize: 11, fill: "#8494ad" }}
                   tickLine={false}
                   axisLine={false}
-                  width={64}
-                  domain={["auto", "auto"]}
+                  width={72}
+                  domain={[yMin, yMax]}
                 />
                 <Tooltip content={<ChartTooltip />} />
                 {product.target_price != null && (
@@ -183,7 +193,11 @@ export function PriceChart({
                   stroke={color}
                   strokeWidth={2.25}
                   fill={`url(#${gradientId})`}
-                  dot={AnomalyDot as never}
+                  dot={
+                    data.length <= 3
+                      ? { r: 3, fill: color, stroke: "var(--card)", strokeWidth: 1.5 }
+                      : (AnomalyDot as never)
+                  }
                   activeDot={{ r: 4, strokeWidth: 2, stroke: "var(--card)" }}
                   isAnimationActive={false}
                 />

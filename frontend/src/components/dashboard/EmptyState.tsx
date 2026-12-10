@@ -1,18 +1,28 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Database, Loader2, PackageOpen, Plus } from "lucide-react";
+import { Database, Loader2, PackageOpen, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { api, PRODUCT_QUERY_KEY } from "@/lib/api";
 import { useLayoutActions } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 
-export function EmptyState({ filtered = false }: { filtered?: boolean }) {
+export function EmptyState({
+  filtered = false,
+  onClearFilters,
+}: {
+  filtered?: boolean;
+  onClearFilters?: () => void;
+}) {
   const queryClient = useQueryClient();
   const { openAddProduct } = useLayoutActions();
 
   const seed = useMutation({
     mutationFn: api.seedDemo,
     onSuccess: (result) => {
-      toast.success(`${result.created_products} ta demo mahsulot yuklandi`);
+      if (result.created_products === 0) {
+        toast.info("Demo dataset allaqachon yuklangan.");
+      } else {
+        toast.success(`${result.created_products} ta demo mahsulot yuklandi`);
+      }
       queryClient.invalidateQueries({ queryKey: [PRODUCT_QUERY_KEY] });
     },
     onError: (error: Error) => toast.error(error.message),
@@ -31,7 +41,14 @@ export function EmptyState({ filtered = false }: { filtered?: boolean }) {
           ? "Qidiruv so'zi yoki holat filtrini o'zgartirib ko'ring."
           : "Namuna dataset 6 ta mahsulot va 60–90 kunlik narx tarixi bilan tizimni darhol sinab ko'rish imkonini beradi."}
       </p>
-      {!filtered && (
+      {filtered ? (
+        onClearFilters && (
+          <Button variant="outline" className="mt-5" onClick={onClearFilters}>
+            <X className="size-4" />
+            Filtrlarni tozalash
+          </Button>
+        )
+      ) : (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
           <Button onClick={() => seed.mutate()} disabled={seed.isPending}>
             {seed.isPending ? (
