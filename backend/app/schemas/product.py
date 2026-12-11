@@ -4,6 +4,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.insights import ProductInsightsRead
+
 
 class ProductCreate(BaseModel):
     name: str = Field(min_length=2, max_length=255)
@@ -77,11 +79,15 @@ class ProductRead(BaseModel):
     real_discount_percent: float | None = None
     last_change_percent: float | None = None
     sparkline: list[float] = Field(default_factory=list)
+    deal_score: int | None = None
+    deal_grade: str | None = None
+    deal_tone: str | None = None
 
 
 class ProductDetailRead(ProductRead):
     history: list[PricePointRead] = Field(default_factory=list)
     verdict: VerdictRead
+    insights: ProductInsightsRead | None = None
 
 
 class RefreshResult(BaseModel):
@@ -101,6 +107,7 @@ class SeedResult(BaseModel):
 
 
 class CronRefreshResult(BaseModel):
+    scan_id: int | None = None
     total: int
     refreshed: int
     failed: int

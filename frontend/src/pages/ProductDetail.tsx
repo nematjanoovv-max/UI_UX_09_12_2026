@@ -7,9 +7,11 @@ import {
   CircleAlert,
   Clock,
   ExternalLink,
+  FlaskConical,
   History,
   Loader2,
   RefreshCw,
+  Share2,
   Store,
   Trash2,
   TrendingDown,
@@ -39,7 +41,11 @@ import {
 } from "@/components/ui/table";
 import { VerdictBanner } from "@/components/product/VerdictBanner";
 import { PriceChart } from "@/components/product/PriceChart";
-import { TargetPriceCard } from "@/components/product/TargetPriceCard";
+import { DealScoreCard } from "@/components/product/DealScoreCard";
+import { InvestigationCard } from "@/components/product/InvestigationCard";
+import { InstallmentCard } from "@/components/product/InstallmentCard";
+import { TargetSniperCard } from "@/components/product/TargetSniperCard";
+import { XrayTimeline } from "@/components/product/XrayTimeline";
 import { ErrorState } from "@/components/dashboard/ErrorState";
 
 function hostOf(url: string): string {
@@ -192,6 +198,12 @@ export default function ProductDetailPage() {
         </div>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Button asChild variant="outline" size="sm" className="flex-1 sm:flex-none">
+            <Link to={`/products/${product.id}/report`}>
+              <Share2 className="size-4" />
+              Hisobot
+            </Link>
+          </Button>
           <Button
             variant="outline"
             size="sm"
@@ -236,13 +248,46 @@ export default function ProductDetailPage() {
         ))}
       </div>
 
+      <div className="mt-8 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-primary">
+            <FlaskConical className="size-3" />
+            Narx laboratoriyasi
+          </p>
+          <h2 className="mt-1 text-lg font-bold tracking-tight sm:text-xl">
+            Deal Score, narx rentgeni va target ehtimoli
+          </h2>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          Deterministik tahlil · ML anomaliya detektori
+        </p>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0">
+          <DealScoreCard insights={product.insights} />
+        </div>
+        <div className="min-w-0 lg:col-span-2">
+          <InvestigationCard insights={product.insights} />
+        </div>
+      </div>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <div className="min-w-0 lg:col-span-2">
           <PriceChart product={product} days={days} onDaysChange={(value) => setDays(Number(value))} />
         </div>
         <div className="min-w-0 space-y-4">
-          <TargetPriceCard product={product} />
-          <Card>
+          <TargetSniperCard product={product} />
+          <InstallmentCard product={product} />
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <div className="min-w-0 lg:col-span-2">
+          <XrayTimeline insights={product.insights} />
+        </div>
+        <div className="min-w-0">
+          <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <History className="size-4 text-primary" />

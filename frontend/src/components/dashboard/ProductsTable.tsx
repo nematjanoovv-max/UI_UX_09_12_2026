@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { DealBadge } from "@/components/dashboard/DealBadge";
 import { Sparkline } from "@/components/dashboard/Sparkline";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import {
@@ -60,7 +61,14 @@ export function ProductsTable({ products }: { products: Product[] }) {
                   </Link>
                 </TableCell>
                 <TableCell>
-                  <StatusBadge status={product.discount_status} withIcon={false} />
+                  <div className="flex flex-wrap items-center gap-1">
+                    <StatusBadge status={product.discount_status} withIcon={false} />
+                    <DealBadge
+                      score={product.deal_score}
+                      tone={product.deal_tone}
+                      grade={product.deal_grade}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell className="text-right">
                   <p className="font-mono text-sm font-semibold tabular-nums">

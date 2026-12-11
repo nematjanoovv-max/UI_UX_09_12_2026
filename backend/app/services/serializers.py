@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from app.models.price_history import PriceHistory
 from app.models.product import Product
+from app.schemas.insights import ProductInsightsRead
 from app.schemas.product import (
     PricePointRead,
     ProductDetailRead,
@@ -16,6 +17,7 @@ from app.services.analytics import (
     mark_anomalies,
     utcnow,
 )
+from app.services.insights import InsightSample, build_insights, compute_deal_score
 
 
 def _original(product: Product) -> float | None:
@@ -38,12 +40,16 @@ def serialize_product(product: Product, rows: list[PriceHistory]) -> ProductRead
     samples = [PriceSample(float(row.price_uzs), row.recorded_at) for row in rows]
     verdict = compute_verdict(samples, original_price=_original(product)) if rows else None
 
+    deal = compute_deal_score(verdict) if verdict else None
     base = ProductRead.model_validate(product)
     return base.model_copy(
         update={
             "real_discount_percent": verdict["d_real"] if verdict else None,
             "last_change_percent": _last_change(rows),
             "sparkline": sparkline,
+            "deal_score": deal["score"] if deal else None,
+            "deal_grade": deal["grade"] if deal else None,
+            "deal_tone": deal["tone"] if deal else None,
         }
     )
 
@@ -61,6 +67,18 @@ def serialize_detail(
     z_by_id = {row.id: z for row, z in zip(all_rows, zscores, strict=True)}
     for row, mask in zip(all_rows, masks, strict=True):
         row.is_anomaly = mask
+
+    insight_samples = [
+        InsightSample(float(row.price_uzs), row.recorded_at, bool(mask))
+        for row, mask in zip(all_rows, masks, strict=True)
+    ]
+    target_price = (
+        float(product.target_price) if product.target_price is not None else None
+    )
+    insights = ProductInsightsRead(
+        product_id=product.id,
+        **build_insights(insight_samples, verdict, target_price=target_price),
+    )
 
     base = serialize_product(product, all_rows)
     history = [
@@ -81,4 +99,5 @@ def serialize_detail(
         **base.model_dump(),
         history=history,
         verdict=VerdictRead(**verdict),
+        insights=insights,
     )

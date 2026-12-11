@@ -1,11 +1,14 @@
 import type {
+  ActivityFeed,
   AlertResponse,
   CreateProductPayload,
   Product,
   ProductDetail,
   ProductFilters,
+  ProductInsights,
   RefreshResult,
   SeedResult,
+  SystemStatus,
   UpdateProductPayload,
 } from "@/types";
 
@@ -102,6 +105,16 @@ export const api = {
   getProduct: (id: number, days = 30) =>
     request<ProductDetail>(`/api/v1/products/${id}${query({ days })}`),
 
+  getInsights: (id: number, target?: number) =>
+    request<ProductInsights>(
+      `/api/v1/products/${id}/insights${query({ target })}`,
+    ),
+
+  getSystemStatus: () => request<SystemStatus>("/api/v1/system/status"),
+
+  getActivity: (limit = 20) =>
+    request<ActivityFeed>(`/api/v1/system/activity${query({ limit })}`),
+
   createProduct: (payload: CreateProductPayload) =>
     request<Product>("/api/v1/products", {
       method: "POST",
@@ -136,3 +149,4 @@ export const api = {
 
 export const PRODUCT_QUERY_KEY = "products";
 export const ALERTS_QUERY_KEY = "alerts";
+export const SYSTEM_QUERY_KEY = "system";

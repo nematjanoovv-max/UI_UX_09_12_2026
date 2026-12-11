@@ -1,12 +1,32 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import type { DiscountStatus } from "@/types";
+import type { DealTone, DiscountStatus, TargetRecommendation } from "@/types";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
 const numberFormatter = new Intl.NumberFormat("uz-UZ");
+
+const UZ_MONTHS = [
+  "yan",
+  "fev",
+  "mar",
+  "apr",
+  "may",
+  "iyn",
+  "iyl",
+  "avg",
+  "sen",
+  "okt",
+  "noy",
+  "dek",
+];
+
+export function parseApiDate(iso: string): Date {
+  if (!iso) return new Date(Number.NaN);
+  return new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso) ? iso : `${iso}Z`);
+}
 
 export function formatNumber(value: number): string {
   return numberFormatter.format(Math.round(value));
@@ -34,9 +54,9 @@ export function formatPercent(value: number | null | undefined, withSign = true)
 }
 
 export function formatDate(iso: string, opts?: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("uz-UZ", opts ?? { day: "2-digit", month: "short" }).format(
-    new Date(iso),
-  );
+  const date = parseApiDate(iso);
+  if (opts) return new Intl.DateTimeFormat("uz-UZ", opts).format(date);
+  return `${String(date.getDate()).padStart(2, "0")} ${UZ_MONTHS[date.getMonth()]}`;
 }
 
 export function formatDateTime(iso: string): string {
@@ -46,11 +66,11 @@ export function formatDateTime(iso: string): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  }).format(new Date(iso));
+  }).format(parseApiDate(iso));
 }
 
 export function timeAgo(iso: string): string {
-  const date = new Date(iso).getTime();
+  const date = parseApiDate(iso).getTime();
   const seconds = Math.floor((Date.now() - date) / 1000);
   if (seconds < 60) return "hozir";
   const minutes = Math.floor(seconds / 60);
@@ -59,7 +79,8 @@ export function timeAgo(iso: string): string {
   if (hours < 24) return `${hours} soat oldin`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days} kun oldin`;
-  return formatDate(iso, { day: "2-digit", month: "short", year: "numeric" });
+  const dateValue = parseApiDate(iso);
+  return `${String(dateValue.getDate()).padStart(2, "0")} ${UZ_MONTHS[dateValue.getMonth()]} ${dateValue.getFullYear()}`;
 }
 
 export interface StatusMeta {
@@ -125,4 +146,48 @@ export const ALL_TIME_LOW_META = {
   badge: "border-violet-500/30 bg-violet-500/10 text-violet-600 dark:text-violet-400",
   dot: "bg-violet-500",
   chart: "#8b5cf6",
+};
+
+export const DEAL_TONE_META: Record<
+  DealTone,
+  { hex: string; text: string; soft: string; border: string; dot: string }
+> = {
+  positive: {
+    hex: "#10b981",
+    text: "text-emerald-500",
+    soft: "bg-emerald-500/10",
+    border: "border-emerald-500/30",
+    dot: "bg-emerald-500",
+  },
+  neutral: {
+    hex: "#0ea5e9",
+    text: "text-sky-500",
+    soft: "bg-sky-500/10",
+    border: "border-sky-500/30",
+    dot: "bg-sky-500",
+  },
+  warning: {
+    hex: "#f97316",
+    text: "text-orange-500",
+    soft: "bg-orange-500/10",
+    border: "border-orange-500/30",
+    dot: "bg-orange-500",
+  },
+  danger: {
+    hex: "#f43f5e",
+    text: "text-rose-500",
+    soft: "bg-rose-500/10",
+    border: "border-rose-500/30",
+    dot: "bg-rose-500",
+  },
+};
+
+export const RECOMMENDATION_META: Record<
+  TargetRecommendation,
+  { label: string; tone: DealTone; action: string }
+> = {
+  BUY: { label: "Sotib olish mumkin", tone: "positive", action: "BUY" },
+  WAIT: { label: "Kutish mantiqiy", tone: "warning", action: "WAIT" },
+  WATCH: { label: "Kuzatishda davom", tone: "neutral", action: "WATCH" },
+  AVOID: { label: "Kutmang", tone: "danger", action: "AVOID" },
 };

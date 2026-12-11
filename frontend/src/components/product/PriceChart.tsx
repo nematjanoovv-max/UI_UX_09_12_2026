@@ -12,7 +12,13 @@ import {
 import { ChartLine, CircleAlert } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ALL_TIME_LOW_META, STATUS_META, formatDateTime, formatPrice } from "@/lib/utils";
+import {
+  ALL_TIME_LOW_META,
+  STATUS_META,
+  formatDateTime,
+  formatPrice,
+  parseApiDate,
+} from "@/lib/utils";
 import type { PricePoint, ProductDetail } from "@/types";
 
 const RANGES = [
@@ -101,7 +107,7 @@ export function PriceChart({
       product.history.map((point) => ({
         ...point,
         label: new Intl.DateTimeFormat("uz-UZ", { day: "2-digit", month: "2-digit" }).format(
-          new Date(point.recorded_at),
+          parseApiDate(point.recorded_at),
         ),
       })),
     [product.history],

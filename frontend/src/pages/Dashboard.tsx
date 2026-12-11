@@ -24,8 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { InsightHero } from "@/components/dashboard/InsightHero";
 import { KpiCards } from "@/components/dashboard/KpiCards";
 import { ProductCard } from "@/components/dashboard/ProductCard";
+import { SystemPulse } from "@/components/dashboard/SystemPulse";
 import { ProductsTable } from "@/components/dashboard/ProductsTable";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { ErrorState } from "@/components/dashboard/ErrorState";
@@ -99,6 +101,8 @@ export default function Dashboard() {
     setStatus("ALL");
   };
 
+  const insightProducts = allProducts ?? products ?? [];
+
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -137,7 +141,18 @@ export default function Dashboard() {
       </div>
 
       <div className="mt-6">
-        <KpiCards products={allProducts ?? products ?? []} />
+        <KpiCards products={insightProducts} />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        {insightProducts.length > 0 && (
+          <div className="min-w-0 lg:col-span-2">
+            <InsightHero products={insightProducts} />
+          </div>
+        )}
+        <div className={insightProducts.length > 0 ? "min-w-0" : "min-w-0 lg:col-span-3"}>
+          <SystemPulse />
+        </div>
       </div>
 
       <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-border/80 bg-card/70 p-3 backdrop-blur-sm md:flex-row md:items-center">

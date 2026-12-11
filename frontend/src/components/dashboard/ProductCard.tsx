@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowDownRight, ArrowUpRight, Target, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { DealBadge } from "@/components/dashboard/DealBadge";
 import { Sparkline } from "@/components/dashboard/Sparkline";
 import { StatusBadge } from "@/components/dashboard/StatusBadge";
 import {
@@ -36,6 +37,11 @@ export function ProductCard({ product }: { product: Product }) {
 
       <div className="relative flex flex-wrap items-center gap-1.5">
         <StatusBadge status={product.discount_status} />
+        <DealBadge
+          score={product.deal_score}
+          tone={product.deal_tone}
+          grade={product.deal_grade}
+        />
         {product.is_all_time_low && (
           <Badge variant="violet" className="gap-1">
             <TrendingDown className="size-3" />

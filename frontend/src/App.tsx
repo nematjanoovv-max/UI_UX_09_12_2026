@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const ProductDetailPage = lazy(() => import("@/pages/ProductDetail"));
+const ShareReportPage = lazy(() => import("@/pages/ShareReport"));
 
 function PageFallback() {
   return (
@@ -62,6 +63,7 @@ export default function App() {
           <ScrollToTop />
           <ErrorBoundary>
             <Routes>
+              <Route path="/products/:id/report" element={withFallback(<ShareReportPage />)} />
               <Route element={<Layout />}>
                 <Route index element={withFallback(<Dashboard />)} />
                 <Route path="/products/:id" element={withFallback(<ProductDetailPage />)} />

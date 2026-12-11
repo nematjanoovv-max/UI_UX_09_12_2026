@@ -14,6 +14,7 @@ from app.core.rate_limit import limiter
 from app.core.security import validate_public_url
 from app.models.price_history import PriceHistory
 from app.models.product import DISCOUNT_STATUSES, Product
+from app.schemas.insights import ProductInsightsRead
 from app.schemas.product import (
     ProductCreate,
     ProductDetailRead,
@@ -23,8 +24,9 @@ from app.schemas.product import (
     SeedResult,
 )
 from app.services import scraper
-from app.services.analytics import PriceSample, compute_verdict, utcnow
+from app.services.analytics import PriceSample, compute_verdict, mark_anomalies, utcnow
 from app.services.currency import convert_to_uzs
+from app.services.insights import InsightSample, build_insights
 from app.services.seed_service import seed_demo_dataset
 from app.services.serializers import serialize_detail, serialize_product
 from app.services.tracker import refresh_product
@@ -187,6 +189,52 @@ async def get_product_detail(
     detail = serialize_detail(product, all_rows, chart_rows)
     await db.commit()
     return detail
+
+
+@router.get("/{product_id}/insights", response_model=ProductInsightsRead)
+async def get_product_insights(
+    product_id: int,
+    target: float | None = Query(default=None, ge=0),
+    db: AsyncSession = Depends(get_db),
+) -> ProductInsightsRead:
+    product = await _get_product_or_404(db, product_id)
+    since = utcnow() - timedelta(days=365)
+    rows = (
+        (
+            await db.execute(
+                select(PriceHistory)
+                .where(
+                    PriceHistory.product_id == product_id,
+                    PriceHistory.recorded_at >= since,
+                )
+                .order_by(PriceHistory.recorded_at.asc())
+            )
+        )
+        .scalars()
+        .all()
+    )
+    samples = [PriceSample(float(row.price_uzs), row.recorded_at) for row in rows]
+    verdict = compute_verdict(
+        samples,
+        original_price=(
+            float(product.original_price) if product.original_price is not None else None
+        ),
+    )
+    masks, _ = mark_anomalies([float(row.price_uzs) for row in rows])
+    insight_samples = [
+        InsightSample(float(row.price_uzs), row.recorded_at, bool(mask))
+        for row, mask in zip(rows, masks, strict=True)
+    ]
+    target_price = (
+        float(product.target_price) if product.target_price is not None else None
+    )
+    insights = build_insights(
+        insight_samples,
+        verdict,
+        target_price=target_price,
+        requested_target=target,
+    )
+    return ProductInsightsRead(product_id=product_id, **insights)
 
 
 @router.patch("/{product_id}", response_model=ProductRead)

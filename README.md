@@ -22,8 +22,11 @@
 | **Chegirma tahlili** | `INSUFFICIENT_DATA`, `REAL_DISCOUNT`, `FAKE_DISCOUNT` (pre-sale spike), `PRICE_INCREASED`, `NORMAL_PRICE` |
 | **ML anomaliya** | `ml/anomaly_detector.py`: Z-score (`|z| ≥ 2.0`) + IQR fence, grafikda qizil nuqtalar |
 | **Bildirishnomalar** | In-app `alerts` + ixtiyoriy Telegram Bot; narx −10% yoki `target_price`ga yetganda |
-| **Avtonom yangilash** | GitHub Actions cron har 6 soatda `POST /api/v1/cron/refresh-all` (`X-Cron-Secret`) |
-| **UI/UX** | Dark/Light, Ctrl+K command palette, Alert Drawer, KPI, grid/table, Recharts grafik, skeleton/empty/error, cold-start banner, `tabular-nums` |
+| **Narx laboratoriyasi** | 0–100 Deal Score (izohli omillar), narx rentgeni eventlari, targetga yetish ehtimoli (7/30/60 kun, empirik), narx tergovchisi xulosasi |
+| **System Pulse** | Live faoliyat terminali: skanerlash tarixi, alertlar, anomaliyalar; keyingi cron vaqti |
+| **Ulashiladigan hisobot** | `/products/{id}/report` — QR kodli PNG kartochka, yuklab olish va Web Share |
+| **Avtonom yangilash** | GitHub Actions cron har 6 soatda `POST /api/v1/cron/refresh-all` (`X-Cron-Secret`); har skan `scan_runs` jadvalida saqlanadi |
+| **UI/UX** | Dark/Light, Ctrl+K command palette, Alert Drawer, Insight Hero, Deal Score badge, Target Snayper slayderi, bo'lib to'lash kalkulyatori, Recharts grafik, skeleton/empty/error, cold-start banner, `tabular-nums` |
 | **Bitta servis** | Build qilingan SPA'ni FastAPI o'zi beradi (`backend/static` yoki `frontend/dist`) — CORS va ikki deploy muammosi yo'q |
 | **Auto-seed** | `SEED_DEMO_DATA=true` bo'lsa bo'sh baza startda 6 mahsulot × 407 o'lchov bilan to'ldiriladi |
 
@@ -34,23 +37,23 @@ price-tracker/
 ├── .github/workflows/       # ci.yml (ruff+pytest+vite build), cron-scrape.yml
 ├── backend/                 # FastAPI Async + SQLAlchemy 2.0 + Alembic
 │   ├── app/
-│   │   ├── api/v1/endpoints/   # health, products, alerts, cron
+│   │   ├── api/v1/endpoints/   # health, products, alerts, cron, system
 │   │   ├── core/               # config, database, security, logging, exceptions, rate_limit
-│   │   ├── models/             # Product, PriceHistory, Alert
+│   │   ├── models/             # Product, PriceHistory, Alert, ScanRun
 │   │   ├── schemas/            # Pydantic v2
-│   │   └── services/           # currency, scraper, mock_store, analytics, alert_service, seed, tracker, serializers
+│   │   └── services/           # currency, scraper, mock_store, analytics, insights, alert_service, seed, tracker, serializers
 │   ├── alembic/versions/0001_initial.py
 │   ├── pyproject.toml          # Ruff + Pytest sozlamalari
 │   └── requirements.txt
 ├── frontend/                # React 19 + TS 5 + Vite 6 + Tailwind v4 + shadcn uslubi
 │   ├── src/components/         # ui/, layout/, dashboard/, product/
-│   ├── src/pages/              # Dashboard, ProductDetail
+│   ├── src/pages/              # Dashboard, ProductDetail, ShareReport
 │   └── vercel.json             # alohida frontend deploy uchun (ixtiyoriy)
 ├── data/processed/seed_prices.csv   # 6 mahsulot × 60–90 kun = 407 o'lchov
 ├── ml/anomaly_detector.py           # Z-score & IQR (stdlib only)
 ├── ml/notebooks/price_analysis.ipynb
 ├── database/schema.sql + er_diagram.md
-├── tests/                           # 12 ta pytest-asyncio testi
+├── tests/                           # 15 ta pytest-asyncio testi
 ├── docs/spec.md + plan.md
 ├── api/index.py                     # Vercel serverless entrypoint (FastAPI)
 ├── requirements.txt                 # Vercel runtime bog'liqliklari
@@ -120,13 +123,16 @@ ruff check .
 | `GET` | `/health` | Tizim + DB holati |
 | `GET` | `/products` | `?search=&status=&sort=&limit=&offset=` |
 | `POST` | `/products` | Yangi mahsulot (SSRF + allowlist tekshiruvi) |
-| `GET` | `/products/{id}` | Tafsilot + `?days=7..365` tarix + verdict |
+| `GET` | `/products/{id}` | Tafsilot + `?days=7..365` tarix + verdict + insights |
+| `GET` | `/products/{id}/insights` | Deal Score, rentgen, tergovchi, `?target=` ehtimoli |
 | `PATCH` | `/products/{id}` | `target_price` / `is_active` |
 | `POST` | `/products/{id}/refresh` | Darhol qayta o'lchash + alert |
 | `DELETE` | `/products/{id}` | O'chirish |
 | `POST` | `/products/seed` | 60–90 kunlik demo dataset |
-| `POST` | `/cron/refresh-all` | Cron (X-Cron-Secret talab qilinadi) |
+| `POST` | `/cron/refresh-all` | Cron (X-Cron-Secret) — `scan_runs` yozuvi bilan |
 | `POST` | `/cron/telegram-test` | Telegram env diagnostikasi (X-Cron-Secret) |
+| `GET` | `/system/status` | Mahsulotlar, alertlar, 24s anomaliyalar, oxirgi/keyingi skan |
+| `GET` | `/system/activity` | `?limit=1..50` — skan, alert, anomaliya va yangi mahsulotlar feed'i |
 | `GET` | `/alerts` | `?unread_only=true` |
 | `PATCH` | `/alerts/{id}/read` | O'qilgan |
 | `PATCH` | `/alerts/read-all` | Barchasi o'qilgan |
@@ -153,6 +159,10 @@ Xatolar standart konvertda:
 - **PRICE_INCREASED** — `P_curr > P_med × 1.05`; qolganlari **NORMAL_PRICE**.
 - `n < 3` → **INSUFFICIENT_DATA** («Kuzatuv boshlandi — kamida 3 ta o'lchov kerak»).
 - Anomaliya: `|z| ≥ 2.0` **yoki** Tukey IQR fence tashqarisi.
+- **Deal Score** — 50 ball bazadan boshlanadi; mediana farqi, status, pre-sale spike,
+  all-time-low va namuna ishonchi qo'shiladi/ayiriladi (0–100, izohli omillar bilan).
+- **Target ehtimoli** — kunlik yopilish narxlari bo'yicha 7/30/60 kunlik tarixiy
+  oynalarda targetga yetish chastotasi; natija kafolat emas, empirik baho.
 
 ## Deployment
 
@@ -216,7 +226,7 @@ cp -r dist /storage/emulated/0/Agent/UI_UX_09_12_2026/price-tracker/frontend/
 Backend Python'da C-extension'lar Termux prefix'ida bo'lishi shart (`pip install -r backend/requirements.txt`),
 venv storage'da ishlamaydi (`lib64` symlink taqiqlangan).
 
-## Testlar (12 ta)
+## Testlar (15 ta)
 
 | Test | Tekshiruv |
 | :--- | :--- |
@@ -229,6 +239,9 @@ venv storage'da ishlamaydi (`lib64` symlink taqiqlangan).
 | `test_ml_anomaly_detection` | Z-score/IQR anomaliya |
 | `test_ml_anomaly_detection_and_alert_generation` | narx tushishi + target alert |
 | `test_cron_endpoint_secret_protection` + `test_telegram_test_endpoint_secret_protection` + `test_seed_dataset_statuses` | cron/telegram secret, seed verdictlar |
+| `test_seeded_insights_are_explainable` | Deal Score omillari, fake-discount tergovi, eventlar |
+| `test_custom_target_and_insufficient_data` | custom target, 3 o'lchamli target, kam ma'lumot |
+| `test_scan_runs_and_system_feed` | `scan_runs` yozuvi, `/system/status`, activity feed |
 
 ## Cheklovlar
 

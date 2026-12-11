@@ -13,8 +13,10 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import require_cron_secret
 from app.models.product import Product
+from app.models.scan_run import SCAN_FAILED, SCAN_PARTIAL, SCAN_RUNNING, SCAN_SUCCESS, ScanRun
 from app.schemas.product import CronRefreshResult
 from app.services.alert_service import send_telegram_message
+from app.services.analytics import utcnow
 from app.services.tracker import refresh_product
 
 router = APIRouter(prefix="/cron", tags=["cron"])
@@ -40,6 +42,11 @@ async def refresh_all(db: AsyncSession = Depends(get_db)) -> CronRefreshResult:
         .scalars()
         .all()
     )
+
+    run = ScanRun(status=SCAN_RUNNING, triggered_by="cron", total_products=len(product_ids))
+    db.add(run)
+    await db.commit()
+    await db.refresh(run)
 
     refreshed = 0
     failed = 0
@@ -67,6 +74,19 @@ async def refresh_all(db: AsyncSession = Depends(get_db)) -> CronRefreshResult:
             )
 
     duration = round(time.perf_counter() - started, 2)
+    run.finished_at = utcnow()
+    run.duration_seconds = duration
+    run.refreshed = refreshed
+    run.failed = failed
+    run.alerts_created = alerts_created
+    if failed == 0:
+        run.status = SCAN_SUCCESS
+    elif refreshed > 0:
+        run.status = SCAN_PARTIAL
+    else:
+        run.status = SCAN_FAILED
+    await db.commit()
+
     logger.info(
         "Cron refresh: {refreshed}/{total} yangilandi, {failed} xato, {alerts} alert ({duration}s)",
         refreshed=refreshed,
@@ -76,6 +96,7 @@ async def refresh_all(db: AsyncSession = Depends(get_db)) -> CronRefreshResult:
         duration=duration,
     )
     return CronRefreshResult(
+        scan_id=run.id,
         total=len(product_ids),
         refreshed=refreshed,
         failed=failed,
